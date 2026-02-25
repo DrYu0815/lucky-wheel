@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>悬念大转盘 - 谁是天选之子</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --success: #2ecc71;
+            --success-dark: #27ae60;
+            --danger: #e74c3c;
+            --danger-dark: #c0392b;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --gray: #95a5a6;
+            --warning: #f39c12;
+            --warning-dark: #d68910;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f0f4f8;
+            color: var(--dark);
+            margin: 0;
+            padding: 20px 15px;
+        }
+
+        .header-title {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 30px;
+            color: var(--dark);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        .left-panel {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            aspect-ratio: 1 / 1;
+            margin: 20px auto;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+            transition: transform 4s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: calc(50% - 15px);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 40px solid var(--danger);
+            z-index: 10;
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));
+        }
+
+        .right-panel {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #dcdde1;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus { border-color: var(--primary); }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        button:active { transform: scale(0.98); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+
+        .btn-success { background: var(--success); color: white; width: 100%; padding: 16px; font-size: 18px; margin-bottom: 12px; }
+        .btn-success:hover:not(:disabled) { background: var(--success-dark); }
+
+        .btn-danger { background: var(--danger); color: white; width: 100%; padding: 16px; font-size: 18px; margin-bottom: 12px; }
+        .btn-danger:hover:not(:disabled) { background: var(--danger-dark); }
+
+        .btn-warning { background: var(--warning); color: white; width: 100%; padding: 14px; font-size: 16px; }
+        .btn-warning:hover:not(:disabled) { background: var(--warning-dark); }
+
+        .items-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+
+        .item-tag {
+            background: var(--light);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #dcdde1;
+        }
+        .item-tag span {
+            cursor: pointer;
+            color: var(--gray);
+            font-weight: bold;
+        }
+        .item-tag span:hover { color: var(--danger); }
+
+        .divider {
+            border: none;
+            border-top: 2px dashed #e0e0e0;
+            margin: 16px 0;
+        }
+
+        .records-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light);
+        }
+        .records-header h3 { margin: 0; font-size: 18px; }
+
+        .records-list {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .record-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+        }
+
+        .badge {
+            background: var(--dark);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .blur-text {
+            filter: blur(5px);
+            background-color: #bdc3c7;
+            color: transparent;
+            padding: 2px 10px;
+            border-radius: 6px;
+            user-select: none;
+            transition: all 0.4s ease;
+        }
+
+        .reveal-text {
+            filter: blur(0);
+            background-color: transparent;
+            color: var(--danger);
+            font-weight: 800;
+            padding: 2px 0;
+        }
+
+        .eye-btn {
+            background: transparent;
+            color: var(--dark);
+            font-size: 20px;
+            padding: 5px;
+            min-width: 36px;
+        }
+        .eye-btn:hover:not(:disabled) { transform: scale(1.2); }
+
+        /* 复位确认弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 360px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .modal h2 { margin: 0 0 10px; font-size: 22px; }
+        .modal p { color: #636e72; margin: 0 0 25px; font-size: 15px; line-height: 1.6; }
+        .modal-btns { display: flex; gap: 12px; }
+        .modal-btns button { flex: 1; padding: 14px; font-size: 16px; }
+        .btn-gray { background: var(--light); color: var(--dark); }
+        .btn-gray:hover { background: #dfe6e9; }
+    </style>
+</head>
+<body>
+
+    <h1 class="header-title">🎡 悬念大转盘</h1>
+
+    <div class="container">
+        <!-- 左侧：转盘展示区 -->
+        <div class="left-panel">
+            <div class="wheel-wrapper">
+                <div class="pointer"></div>
+                <canvas id="wheel" width="600" height="600"></canvas>
+            </div>
+        </div>
+
+        <!-- 右侧：控制与记录区 -->
+        <div class="right-panel">
+            <div class="input-group">
+                <input type="text" id="new-item-input" placeholder="输入并回车添加项目 (如: 罚酒一杯)">
+                <button class="btn-primary" onclick="addItem()">添加</button>
+            </div>
+            <div class="items-tags" id="items-tags"></div>
+
+            <div class="input-group">
+                <input type="text" id="player-name" placeholder="当前抽取人姓名 (可选，默认按顺位)">
+            </div>
+            <button class="btn-success" id="spin-btn" onclick="spin()">🎡 开始转</button>
+            <button class="btn-danger" id="end-btn" onclick="endDraw()">🛑 所有人已抽完，结束并锁定！</button>
+
+            <hr class="divider">
+
+            <!-- 复位按钮 -->
+            <button class="btn-warning" id="reset-btn" onclick="showResetModal()">🔄 复位 - 清空记录重新开始</button>
+
+            <!-- 结果记录区 -->
+            <div class="records-header">
+                <h3>📜 抽奖记录</h3>
+                <button id="show-all-btn" class="btn-primary" style="display:none; padding: 6px 12px; font-size: 14px;" onclick="revealAll()">👁️ 一键显示/隐藏全部</button>
+            </div>
+            <div class="records-list" id="records-list"></div>
+        </div>
+    </div>
+
+    <!-- 复位确认弹窗 -->
+    <div class="modal-overlay" id="reset-modal">
+        <div class="modal">
+            <h2>🔄 确认复位？</h2>
+            <p>将清空所有抽奖记录，并重置游戏状态。<br><b>转盘上的项目保持不变。</b><br><br>此操作不可撤销！</p>
+            <div class="modal-btns">
+                <button class="btn-gray" onclick="hideResetModal()">取消</button>
+                <button class="btn-warning" onclick="doReset()">确定复位</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let items = ["全场买单", "罚酒一杯", "指定一人表演", "真心话", "大冒险", "免罚金牌"];
+        let records = [];
+        let isEnded = false;
+        let isSpinning = false;
+        let currentRotation = 0;
+        let allRevealed = false;
+
+        const colors = ['#FF6B6B', '#4ECDC4', '#FDCB6E', '#6C5CE7', '#FFA801', '#55E6C1', '#D63031', '#45B7D1'];
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const size = 600;
+        const center = size / 2;
+        const radius = center - 15;
+
+        document.getElementById('new-item-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addItem();
+        });
+
+        function drawWheel() {
+            ctx.clearRect(0, 0, size, size);
+            const N = items.length;
+            if (N === 0) return;
+            const sliceAngle = 2 * Math.PI / N;
+            for (let i = 0; i < N; i++) {
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, i * sliceAngle, (i + 1) * sliceAngle);
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#fff";
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(i * sliceAngle + sliceAngle / 2);
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 32px sans-serif";
+                let text = items[i];
+                if (text.length > 8) text = text.substring(0, 8) + '...';
+                ctx.fillText(text, radius - 40, 0);
+                ctx.restore();
+            }
+            ctx.beginPath();
+            ctx.arc(center, center, 45, 0, 2 * Math.PI);
+            ctx.fillStyle = "#fff";
+            ctx.shadowColor = "rgba(0,0,0,0.3)";
+            ctx.shadowBlur = 15;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        function renderItems() {
+            const container = document.getElementById('items-tags');
+            container.innerHTML = '';
+            items.forEach((item, index) => {
+                const tag = document.createElement('div');
+                tag.className = 'item-tag';
+                tag.innerHTML = `${item} <span onclick="removeItem(${index})">✖</span>`;
+                container.appendChild(tag);
+            });
+            drawWheel();
+        }
+
+        function addItem() {
+            if (isSpinning || isEnded) return alert("抽奖中或已结束，无法修改转盘项目！");
+            const input = document.getElementById('new-item-input');
+            const val = input.value.trim();
+            if (val) {
+                items.push(val);
+                input.value = '';
+                renderItems();
+            }
+        }
+
+        function removeItem(index) {
+            if (isSpinning || isEnded) return alert("抽奖中或已结束，无法修改转盘项目！");
+            if (items.length <= 2) return alert("最少需要保留2个项目！");
+            items.splice(index, 1);
+            renderItems();
+        }
+
+        function renderRecords() {
+            const list = document.getElementById('records-list');
+            list.innerHTML = '';
+            if (records.length === 0) {
+                list.innerHTML = '<div style="text-align:center; color:#95a5a6; padding: 20px;">暂无记录</div>';
+                return;
+            }
+            records.forEach((rec, index) => {
+                const item = document.createElement('div');
+                item.className = 'record-item';
+
+                const info = document.createElement('div');
+                info.className = 'record-info';
+
+                const resultSpan = document.createElement('span');
+                resultSpan.className = rec.revealed ? 'reveal-text' : 'blur-text';
+                resultSpan.textContent = rec.result;
+
+                info.innerHTML = `<span class="badge">#${index + 1}</span> <b>${rec.player}</b> 抽到了 `;
+                info.appendChild(resultSpan);
+
+                const eyeBtn = document.createElement('button');
+                eyeBtn.className = 'eye-btn';
+                eyeBtn.innerHTML = rec.revealed ? '👀' : '🙈';
+                eyeBtn.disabled = !isEnded;
+                eyeBtn.title = isEnded ? (rec.revealed ? "点击隐藏" : "点击揭晓") : "结束抽奖后方可查看";
+                eyeBtn.onclick = () => {
+                    if (isEnded) {
+                        records[index].revealed = !records[index].revealed;
+                        renderRecords();
+                    }
+                };
+
+                item.appendChild(info);
+                item.appendChild(eyeBtn);
+                list.prepend(item);
+            });
+        }
+
+        function spin() {
+            if (isSpinning || items.length < 2 || isEnded) {
+                if (items.length < 2) alert("请至少保留2个项目再转！");
+                return;
+            }
+            const nameInput = document.getElementById('player-name');
+            const playerName = nameInput.value.trim() || `参与者 ${records.length + 1}`;
+
+            isSpinning = true;
+            document.getElementById('spin-btn').disabled = true;
+            document.getElementById('end-btn').disabled = true;
+            document.getElementById('reset-btn').disabled = true;
+
+            const N = items.length;
+            const sliceAngleDeg = 360 / N;
+            const winnerIndex = Math.floor(Math.random() * N);
+            const randomOffset = sliceAngleDeg * (0.15 + Math.random() * 0.7);
+            const targetAngle = winnerIndex * sliceAngleDeg + randomOffset;
+            const R = (270 - targetAngle + 360) % 360;
+            currentRotation = currentRotation + (360 - currentRotation % 360) + (360 * 5) + R;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                records.push({ player: playerName, result: items[winnerIndex], revealed: false });
+                renderRecords();
+                isSpinning = false;
+                nameInput.value = '';
+                if (!isEnded) {
+                    document.getElementById('spin-btn').disabled = false;
+                    document.getElementById('end-btn').disabled = false;
+                    document.getElementById('reset-btn').disabled = false;
+                }
+            }, 4000);
+        }
+
+        function endDraw() {
+            if (isSpinning) return alert("请等待当前转盘停下！");
+            if (records.length === 0) return alert("还没有人抽奖，不能结束！");
+            if (confirm("确定所有人已抽完？\n\n结束将不可再转，且可以开始揭开所有人的悬念！")) {
+                isEnded = true;
+                document.getElementById('spin-btn').disabled = true;
+                const endBtn = document.getElementById('end-btn');
+                endBtn.disabled = true;
+                endBtn.style.background = 'var(--gray)';
+                endBtn.innerText = "✅ 抽奖已结束，请开始揭晓结果";
+                document.getElementById('show-all-btn').style.display = 'block';
+                renderRecords();
+            }
+        }
+
+        function revealAll() {
+            allRevealed = !allRevealed;
+            records.forEach(rec => rec.revealed = allRevealed);
+            renderRecords();
+        }
+
+        // ===== 复位功能 =====
+        function showResetModal() {
+            if (isSpinning) return alert("请等待当前转盘停下后再复位！");
+            document.getElementById('reset-modal').classList.add('show');
+        }
+
+        function hideResetModal() {
+            document.getElementById('reset-modal').classList.remove('show');
+        }
+
+        function doReset() {
+            hideResetModal();
+
+            // 重置所有状态
+            records = [];
+            isEnded = false;
+            isSpinning = false;
+            allRevealed = false;
+            currentRotation = 0;
+
+            // 转盘瞬间复位（先关掉动画，再复位，再开回来）
+            canvas.style.transition = 'none';
+            canvas.style.transform = 'rotate(0deg)';
+            setTimeout(() => {
+                canvas.style.transition = 'transform 4s cubic-bezier(0.25, 0.1, 0.25, 1)';
+            }, 50);
+
+            // 复位按钮状态
+            const spinBtn = document.getElementById('spin-btn');
+            spinBtn.disabled = false;
+
+            const endBtn = document.getElementById('end-btn');
+            endBtn.disabled = false;
+            endBtn.style.background = '';
+            endBtn.innerText = "🛑 所有人已抽完，结束并锁定！";
+
+            const resetBtn = document.getElementById('reset-btn');
+            resetBtn.disabled = false;
+
+            document.getElementById('show-all-btn').style.display = 'none';
+            document.getElementById('player-name').value = '';
+
+            renderRecords();
+        }
+
+        // 初始化
+        renderItems();
+        renderRecords();
+    </script>
+</body>
+</html>
